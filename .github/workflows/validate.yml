@@ -1,0 +1,34 @@
+name: Validate OpenAPI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  validate:
+    name: Validate OpenAPI 3.0.3 specification
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Validate with Redocly CLI
+        run: npx --yes @redocly/cli@latest lint openapi.yaml
+
+      - name: Validate with Swagger Parser
+        run: npx --yes @apidevtools/swagger-cli@latest validate openapi.yaml
+
+      - name: Validate with openapi-spec-validator
+        run: |
+          pip install --quiet openapi-spec-validator pyyaml
+          openapi-spec-validator openapi.yaml

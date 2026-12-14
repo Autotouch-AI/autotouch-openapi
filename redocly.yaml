@@ -1,0 +1,5 @@
+extends:
+  - recommended
+rules:
+  # Autotouch FastAPI endpoints POST /leads/ and POST /companies/ require trailing slashes.
+  no-path-trailing-slash: off

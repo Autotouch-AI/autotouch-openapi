@@ -1,0 +1,1165 @@
+openapi: 3.0.3
+info:
+  title: Autotouch AI REST API
+  version: 1.0.0
+  description: >-
+    Official OpenAPI specification for the Autotouch AI REST API. Autotouch is
+    the AI-first sales engagement platform for growing sales teams. AI agents
+    research accounts, find verified emails and mobiles, build sequences and
+    queue parallel-dialer calls. Reps approve every email and message before it
+    goes out, and have the conversations.
+
+
+    Authenticate requests with a scoped Developer API Key created in Autotouch
+    (Settings -> Developer API Keys) using HTTP Bearer authentication.
+  termsOfService: https://www.autotouch.ai/terms-of-service
+  contact:
+    name: Autotouch AI
+    url: https://www.autotouch.ai/docs/api/quickstart
+    email: support@autotouch.ai
+  license:
+    name: MIT
+    url: https://github.com/Autotouch-AI/autotouch-openapi/blob/main/LICENSE
+  x-logo:
+    url: https://www.autotouch.ai/brand/at_fav.svg
+  x-apisguru-categories:
+    - customer_relation
+
+externalDocs:
+  description: Autotouch REST API Quickstart
+  url: https://www.autotouch.ai/docs/api/quickstart
+
+servers:
+  - url: https://app.autotouch.ai/api
+    description: Production Autotouch API
+
+security:
+  - bearerAuth: []
+
+tags:
+  - name: Auth
+    description: Verify Developer API Keys and inspect granted scopes.
+  - name: Leads
+    description: Create, retrieve, update, query, merge contact channels on, and delete leads.
+  - name: Companies
+    description: Create, retrieve, update, query, and delete companies.
+
+paths:
+  /auth/check:
+    get:
+      tags:
+        - Auth
+      operationId: checkAuth
+      summary: Verify API key credentials
+      description: >-
+        Verifies the configured Developer API Key and returns the authenticated
+        user, organization, and granted scopes.
+      responses:
+        "200":
+          description: Authenticated API key details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthCheckResponse"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "429":
+          $ref: "#/components/responses/RateLimitedError"
+
+  /leads/:
+    post:
+      tags:
+        - Leads
+      operationId: createLead
+      summary: Create a lead
+      description: >-
+        Creates a new lead record in the authenticated workspace. Requires the
+        `leads:write` scope.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateLeadRequest"
+      responses:
+        "200":
+          description: Created lead record
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Lead"
+        "201":
+          description: Created lead record
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Lead"
+        "400":
+          $ref: "#/components/responses/BadRequestError"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+        "429":
+          $ref: "#/components/responses/RateLimitedError"
+
+  /leads/{lead_id}:
+    parameters:
+      - $ref: "#/components/parameters/LeadId"
+    get:
+      tags:
+        - Leads
+      operationId: getLead
+      summary: Retrieve a lead by ID
+      description: >-
+        Fetches a single lead record by its unique identifier. Requires the
+        `leads:read` scope.
+      responses:
+        "200":
+          description: Lead record
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Lead"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+        "429":
+          $ref: "#/components/responses/RateLimitedError"
+    put:
+      tags:
+        - Leads
+      operationId: updateLead
+      summary: Update a lead
+      description: >-
+        Updates scalar profile fields on an existing lead. To add emails or
+        phone numbers without replacing existing arrays, use
+        `POST /leads/{lead_id}/contact-channels`. Requires the `leads:write`
+        scope.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateLeadRequest"
+      responses:
+        "200":
+          description: Updated lead record
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Lead"
+        "400":
+          $ref: "#/components/responses/BadRequestError"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+        "429":
+          $ref: "#/components/responses/RateLimitedError"
+
+  /leads/{lead_id}/contact-channels:
+    parameters:
+      - $ref: "#/components/parameters/LeadId"
+    post:
+      tags:
+        - Leads
+      operationId: addLeadContactChannels
+      summary: Add contact channels to a lead
+      description: >-
+        Merges one or more email addresses or phone numbers onto an existing
+        lead without replacing existing contact channels. Requires the
+        `leads:write` scope.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ContactChannelsRequest"
+      responses:
+        "200":
+          description: Updated contact channels result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ContactChannelsResponse"
+        "400":
+          $ref: "#/components/responses/BadRequestError"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+        "429":
+          $ref: "#/components/responses/RateLimitedError"
+
+  /leads/query:
+    post:
+      tags:
+        - Leads
+      operationId: queryLeads
+      summary: Query leads
+      description: >-
+        Searches, filters, sorts, and cursor-paginates leads in the workspace.
+        Requires the `leads:read` scope.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/QueryLeadsRequest"
+      responses:
+        "200":
+          description: Paginated lead results
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/QueryLeadsResponse"
+        "400":
+          $ref: "#/components/responses/BadRequestError"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+        "429":
+          $ref: "#/components/responses/RateLimitedError"
+
+  /leads/delete:
+    post:
+      tags:
+        - Leads
+      operationId: deleteLeads
+      summary: Delete leads
+      description: >-
+        Deletes one or more leads selected by ID. Requires the `leads:write`
+        scope.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DeleteSelectionRequest"
+      responses:
+        "200":
+          description: Lead deletion result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeleteResponse"
+        "400":
+          $ref: "#/components/responses/BadRequestError"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+        "429":
+          $ref: "#/components/responses/RateLimitedError"
+
+  /companies/:
+    post:
+      tags:
+        - Companies
+      operationId: createCompany
+      summary: Create a company
+      description: >-
+        Creates a new company record in the workspace. Requires the
+        `companies:write` scope.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateCompanyRequest"
+      responses:
+        "200":
+          description: Created company record
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Company"
+        "201":
+          description: Created company record
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Company"
+        "400":
+          $ref: "#/components/responses/BadRequestError"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+        "429":
+          $ref: "#/components/responses/RateLimitedError"
+
+  /companies/{company_id}:
+    parameters:
+      - $ref: "#/components/parameters/CompanyId"
+    get:
+      tags:
+        - Companies
+      operationId: getCompany
+      summary: Retrieve a company by ID
+      description: >-
+        Fetches a single company record by its unique identifier. Requires the
+        `companies:read` scope.
+      responses:
+        "200":
+          description: Company record
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Company"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+        "429":
+          $ref: "#/components/responses/RateLimitedError"
+    patch:
+      tags:
+        - Companies
+      operationId: updateCompany
+      summary: Update a company
+      description: >-
+        Updates mutable fields on an existing company. Company domain is
+        immutable after creation. Requires the `companies:write` scope.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateCompanyRequest"
+      responses:
+        "200":
+          description: Updated company record
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Company"
+        "400":
+          $ref: "#/components/responses/BadRequestError"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+        "429":
+          $ref: "#/components/responses/RateLimitedError"
+
+  /companies/query:
+    post:
+      tags:
+        - Companies
+      operationId: queryCompanies
+      summary: Query companies
+      description: >-
+        Searches, filters, sorts, and paginates companies in the workspace.
+        Requires the `companies:read` scope.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/QueryCompaniesRequest"
+      responses:
+        "200":
+          description: Paginated company results
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/QueryCompaniesResponse"
+        "400":
+          $ref: "#/components/responses/BadRequestError"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+        "429":
+          $ref: "#/components/responses/RateLimitedError"
+
+  /companies/delete:
+    post:
+      tags:
+        - Companies
+      operationId: deleteCompanies
+      summary: Delete companies
+      description: >-
+        Deletes one or more companies selected by ID. Requires the
+        `companies:write` scope.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DeleteSelectionRequest"
+      responses:
+        "200":
+          description: Company deletion result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeleteResponse"
+        "400":
+          $ref: "#/components/responses/BadRequestError"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+        "429":
+          $ref: "#/components/responses/RateLimitedError"
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: API Key
+      description: >-
+        Scoped Developer API Key created in Autotouch (Settings -> Developer
+        API Keys). Pass as `Authorization: Bearer <AUTOTOUCH_API_KEY>`.
+
+  parameters:
+    LeadId:
+      name: lead_id
+      in: path
+      required: true
+      description: Unique identifier of the lead.
+      schema:
+        type: string
+        example: lead_01J9EXAMPLE
+    CompanyId:
+      name: company_id
+      in: path
+      required: true
+      description: Unique identifier of the company.
+      schema:
+        type: string
+        example: comp_01J9EXAMPLE
+
+  responses:
+    BadRequestError:
+      description: Bad request
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+    UnauthorizedError:
+      description: Missing or invalid API key
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+    ForbiddenError:
+      description: API key lacks required scope or permission
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+    NotFoundError:
+      description: Requested resource was not found
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+    ValidationError:
+      description: Request payload failed validation
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ValidationErrorResponse"
+    RateLimitedError:
+      description: Rate limit exceeded
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+
+  schemas:
+    AuthCheckResponse:
+      type: object
+      required:
+        - ok
+      properties:
+        ok:
+          type: boolean
+          example: true
+        auth_type:
+          type: string
+          example: api_key
+        user_id:
+          type: string
+          example: usr_01J9EXAMPLE
+        email:
+          type: string
+          format: email
+          example: rep@acme.com
+        organization_id:
+          type: string
+          example: org_01J9EXAMPLE
+        api_key_id:
+          type: string
+          example: key_01J9EXAMPLE
+        api_key_name:
+          type: string
+          example: Production Integration
+        granted_scopes:
+          type: array
+          items:
+            type: string
+          example:
+            - leads:read
+            - leads:write
+            - companies:read
+            - companies:write
+        missing_sales_scopes:
+          type: array
+          items:
+            type: string
+          example: []
+
+    EmailAddress:
+      type: object
+      properties:
+        address:
+          type: string
+          format: email
+          example: alex@acme.com
+        email:
+          type: string
+          format: email
+          example: alex@acme.com
+        type:
+          type: string
+          example: work
+        status:
+          type: string
+          example: verified
+        is_primary:
+          type: boolean
+          example: true
+        primary:
+          type: boolean
+          example: true
+        verified:
+          type: boolean
+          example: true
+
+    PhoneNumber:
+      type: object
+      properties:
+        number:
+          type: string
+          example: "+14155550199"
+        phone:
+          type: string
+          example: "+14155550199"
+        type:
+          type: string
+          example: mobile
+        status:
+          type: string
+          example: active
+        is_primary:
+          type: boolean
+          example: true
+        primary:
+          type: boolean
+          example: true
+
+    Lead:
+      type: object
+      properties:
+        id:
+          type: string
+          example: lead_01J9EXAMPLE
+        email:
+          type: string
+          format: email
+          example: alex@acme.com
+        first_name:
+          type: string
+          example: Alex
+        last_name:
+          type: string
+          example: Rivera
+        full_name:
+          type: string
+          example: Alex Rivera
+        title:
+          type: string
+          example: VP of Sales
+        company_name:
+          type: string
+          example: Acme Corp
+        company_domain:
+          type: string
+          example: acme.com
+        company_id:
+          type: string
+          example: comp_01J9EXAMPLE
+        linkedin_url:
+          type: string
+          format: uri
+          example: https://www.linkedin.com/in/alex-rivera
+        phone_number:
+          type: string
+          example: "+14155550199"
+        primary_phone:
+          type: string
+          example: "+14155550199"
+        email_addresses:
+          type: array
+          items:
+            $ref: "#/components/schemas/EmailAddress"
+        phone_numbers:
+          type: array
+          items:
+            $ref: "#/components/schemas/PhoneNumber"
+        city:
+          type: string
+          example: New York
+        state:
+          type: string
+          example: NY
+        country:
+          type: string
+          example: United States
+        location:
+          type: string
+          example: New York, NY, United States
+        lead_status:
+          type: string
+          example: qualified
+        notes:
+          type: string
+          example: Met at SaaStr Annual
+        custom_fields:
+          type: object
+          additionalProperties: true
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+      additionalProperties: true
+
+    CreateLeadRequest:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+          example: alex@acme.com
+        first_name:
+          type: string
+          example: Alex
+        last_name:
+          type: string
+          example: Rivera
+        title:
+          type: string
+          example: VP of Sales
+        company_name:
+          type: string
+          example: Acme Corp
+        company_domain:
+          type: string
+          example: acme.com
+        linkedin_url:
+          type: string
+          format: uri
+          example: https://www.linkedin.com/in/alex-rivera
+        phone_number:
+          type: string
+          example: "+14155550199"
+        primary_phone:
+          type: string
+          example: "+14155550199"
+        email_addresses:
+          type: array
+          items:
+            $ref: "#/components/schemas/EmailAddress"
+        phone_numbers:
+          type: array
+          items:
+            $ref: "#/components/schemas/PhoneNumber"
+        city:
+          type: string
+          example: New York
+        state:
+          type: string
+          example: NY
+        country:
+          type: string
+          example: United States
+        location:
+          type: string
+          example: New York, NY
+        lead_status:
+          type: string
+          example: qualified
+        notes:
+          type: string
+          example: Inbound demo request
+        custom_fields:
+          type: object
+          additionalProperties: true
+      additionalProperties: true
+
+    UpdateLeadRequest:
+      type: object
+      description: Scalar profile fields to update on an existing lead.
+      properties:
+        first_name:
+          type: string
+          example: Alex
+        last_name:
+          type: string
+          example: Rivera
+        title:
+          type: string
+          example: SVP of Sales
+        company_name:
+          type: string
+          example: Acme Corp
+        company_domain:
+          type: string
+          example: acme.com
+        linkedin_url:
+          type: string
+          format: uri
+        city:
+          type: string
+        state:
+          type: string
+        country:
+          type: string
+        location:
+          type: string
+        lead_status:
+          type: string
+        notes:
+          type: string
+      additionalProperties: true
+
+    ContactChannelsRequest:
+      type: object
+      description: >-
+        One or more email addresses and/or phone numbers to merge onto an
+        existing lead.
+      properties:
+        emails:
+          type: array
+          description: Email strings or structured email objects to merge.
+          items:
+            oneOf:
+              - type: string
+                format: email
+              - $ref: "#/components/schemas/EmailAddress"
+          example:
+            - alex.rivera@acme.com
+        phones:
+          type: array
+          description: Phone strings or structured phone objects to merge.
+          items:
+            oneOf:
+              - type: string
+              - $ref: "#/components/schemas/PhoneNumber"
+          example:
+            - "+14155550199"
+
+    ContactChannelsResponse:
+      type: object
+      properties:
+        lead:
+          $ref: "#/components/schemas/Lead"
+      additionalProperties: true
+
+    SortSpec:
+      type: object
+      required:
+        - field
+      properties:
+        field:
+          type: string
+          example: created_at
+        order:
+          type: string
+          enum:
+            - asc
+            - desc
+          example: desc
+
+    LeadPagination:
+      type: object
+      properties:
+        limit:
+          type: integer
+          minimum: 1
+          default: 25
+          example: 25
+        cursor:
+          type: string
+          description: Opaque pagination cursor from a previous query response.
+
+    QueryLeadsRequest:
+      type: object
+      properties:
+        search:
+          type: string
+          description: Free-text search across lead fields.
+          example: acme.com
+        filter:
+          type: object
+          additionalProperties: true
+          description: Structured filter expression.
+        sort:
+          type: array
+          items:
+            $ref: "#/components/schemas/SortSpec"
+        pagination:
+          $ref: "#/components/schemas/LeadPagination"
+        include_count:
+          type: boolean
+          example: true
+        include_research_data:
+          type: boolean
+          example: false
+        visible_columns:
+          type: array
+          items:
+            type: string
+      additionalProperties: true
+
+    QueryLeadsResponse:
+      type: object
+      required:
+        - leads
+        - has_more
+      properties:
+        leads:
+          type: array
+          items:
+            $ref: "#/components/schemas/Lead"
+        next_cursor:
+          type: string
+          nullable: true
+        has_more:
+          type: boolean
+          example: false
+        total_count:
+          type: integer
+          nullable: true
+          example: 1
+
+    Company:
+      type: object
+      properties:
+        id:
+          type: string
+          example: comp_01J9EXAMPLE
+        name:
+          type: string
+          example: Acme Corp
+        domain:
+          type: string
+          example: acme.com
+        industry:
+          type: string
+          example: B2B SaaS
+        employee_count:
+          oneOf:
+            - type: string
+              nullable: true
+            - type: integer
+          example: "120"
+        phone:
+          type: string
+          example: "+14155550100"
+        linkedin_url:
+          type: string
+          format: uri
+          example: https://www.linkedin.com/company/acme-corp
+        location:
+          type: string
+          example: New York, NY
+        city:
+          type: string
+          example: New York
+        state:
+          type: string
+          example: NY
+        country:
+          type: string
+          example: United States
+        zip_code:
+          type: string
+          example: "10001"
+        timezone:
+          type: string
+          example: America/New_York
+        custom_fields:
+          type: object
+          additionalProperties: true
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+      additionalProperties: true
+
+    CreateCompanyRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          example: Acme Corp
+        domain:
+          type: string
+          example: acme.com
+        industry:
+          type: string
+          example: Software
+        employee_count:
+          type: string
+          description: Employee headcount or range serialized as a string.
+          example: "120"
+        phone:
+          type: string
+          example: "+14155550100"
+        linkedin_url:
+          type: string
+          format: uri
+        location:
+          type: string
+        city:
+          type: string
+          example: New York
+        state:
+          type: string
+          example: NY
+        country:
+          type: string
+          example: United States
+        zip_code:
+          type: string
+        timezone:
+          type: string
+        custom_fields:
+          type: object
+          additionalProperties: true
+      additionalProperties: true
+
+    UpdateCompanyRequest:
+      type: object
+      description: >-
+        Mutable fields to update on an existing company. Company domain is
+        immutable and omitted on PATCH.
+      properties:
+        name:
+          type: string
+          example: Acme Corporation
+        industry:
+          type: string
+          example: B2B SaaS
+        employee_count:
+          type: string
+          example: "150"
+        phone:
+          type: string
+        linkedin_url:
+          type: string
+          format: uri
+        location:
+          type: string
+        city:
+          type: string
+        state:
+          type: string
+        country:
+          type: string
+        zip_code:
+          type: string
+        timezone:
+          type: string
+      additionalProperties: true
+
+    QueryCompaniesRequest:
+      type: object
+      properties:
+        search:
+          type: string
+          example: acme.com
+        qualified_only:
+          type: boolean
+          default: false
+          example: false
+        filter:
+          type: object
+          additionalProperties: true
+        sort:
+          type: string
+          example: created_at
+        order:
+          type: string
+          enum:
+            - asc
+            - desc
+          example: desc
+        limit:
+          type: integer
+          minimum: 1
+          default: 25
+          example: 25
+        offset:
+          type: integer
+          minimum: 0
+        cursor:
+          type: string
+        include_memory:
+          type: boolean
+        columns:
+          type: array
+          items:
+            type: string
+      additionalProperties: true
+
+    QueryCompaniesResponse:
+      type: object
+      required:
+        - companies
+        - has_more
+      properties:
+        companies:
+          type: array
+          items:
+            $ref: "#/components/schemas/Company"
+        next_cursor:
+          type: string
+          nullable: true
+        has_more:
+          type: boolean
+          example: false
+        total_count:
+          type: integer
+          nullable: true
+          example: 1
+        total:
+          type: integer
+          nullable: true
+          example: 1
+
+    DeleteSelection:
+      type: object
+      required:
+        - mode
+        - ids
+      properties:
+        mode:
+          type: string
+          enum:
+            - ids
+          example: ids
+        ids:
+          type: array
+          minItems: 1
+          items:
+            type: string
+          example:
+            - lead_01J9EXAMPLE
+
+    DeleteSelectionRequest:
+      type: object
+      required:
+        - selection
+      properties:
+        selection:
+          $ref: "#/components/schemas/DeleteSelection"
+
+    DeleteResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        status:
+          type: string
+          example: completed
+        job_id:
+          type: string
+        task_id:
+          type: string
+        operation_run_id:
+          type: string
+        matched_count:
+          type: integer
+        queued_count:
+          type: integer
+        deleted_count:
+          type: integer
+        message:
+          type: string
+      additionalProperties: true
+
+    ErrorResponse:
+      type: object
+      properties:
+        detail:
+          type: string
+          example: Invalid API key
+        message:
+          type: string
+        error:
+          type: string
+
+    ValidationErrorItem:
+      type: object
+      properties:
+        loc:
+          type: array
+          items:
+            oneOf:
+              - type: string
+              - type: integer
+        msg:
+          type: string
+        type:
+          type: string
+
+    ValidationErrorResponse:
+      type: object
+      properties:
+        detail:
+          type: array
+          items:
+            $ref: "#/components/schemas/ValidationErrorItem"
